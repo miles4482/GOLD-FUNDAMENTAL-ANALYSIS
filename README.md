@@ -10,7 +10,7 @@ Start with the forex learning notes. They run from beginner market mechanics to 
 
 - [Forex learning notes](forex-notes/README.md)
 - [Forex training slides](forex-slides/README.md)
-- [XAUUSD training PowerPoint](forex-slides/Forex-Training.pptx)
+- [XAUUSD training PowerPoint, version 2](forex-slides/Forex-Training-v2.pptx)
 - [Glossary](forex-notes/glossary.md)
 - [Practice log](forex-notes/practice-log.md)
 
