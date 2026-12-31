@@ -4,6 +4,8 @@ A study path from the first currency quote to an FOMC-day reading of the dollar,
 
 Work through the levels in order. Each note ends with a check. Move on when you can answer that check without looking back.
 
+To teach this material to others, use the [training slides](../forex-slides/README.md). The slides follow the same path, then continue into SMC, ICT, and the strategy checklist.
+
 ## How to use these notes
 
 1. Read one note.

@@ -9,6 +9,7 @@ This repository holds study notes and, later, the analysis of three linked quest
 Start with the forex learning notes. They run from beginner market mechanics to an advanced FOMC and gold workflow.
 
 - [Forex learning notes](forex-notes/README.md)
+- [Forex training slides](forex-slides/README.md)
 - [Glossary](forex-notes/glossary.md)
 - [Practice log](forex-notes/practice-log.md)
 
