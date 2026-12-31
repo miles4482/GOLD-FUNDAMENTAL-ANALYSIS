@@ -1,40 +1,43 @@
 # Forex training slides
 
-A classroom deck from the first currency quote to an advanced playbook. Use it to train other people, in order.
+The class file is the PowerPoint deck: [Forex-Training.pptx](Forex-Training.pptx).
 
-## Open the deck
+It teaches forex from the first gold quote through structure, liquidity, order blocks, gaps, and a study checklist. Every chart, calculation, and example uses **XAUUSD only**.
 
-From the repository root:
+## How the deck is built
+
+76 slides. Each of the 33 topics has two slides:
+
+1. A lesson slide with the rule.
+2. An example slide with a marked XAUUSD chart, the numbers, and the invalidation.
+
+Teach in order. Do not skip the quote, the spread, and the position-size calculation.
+
+## Topics
+
+1. The gold quote: price, spread, dollar moves, lots
+2. Sessions, orders, margin, and position size
+3. Candles, timeframes, swings, trend, support, resistance, supply, and demand
+4. Market structure, BOS, CHoCH, MSS, liquidity, equal lows, and sweeps
+5. Order blocks, mitigation, breaker blocks, fair value gaps, OTE, kill zones, Power of Three, Judas swing, Silver Bullet, and the checklist
+
+Chart captures are OANDA XAUUSD from TradingView on 31 December 2026. Slide 2 has the live chart link:
+
+https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD
+
+Speaker notes are in the PowerPoint notes pane.
+
+## Rebuild
 
 ```bash
-python3 -m http.server 8765 --bind 127.0.0.1 --directory forex-slides
+python3 forex-slides/annotate_xauusd.py
+python3 forex-slides/build_xauusd_pptx.py
 ```
 
-Then open `http://127.0.0.1:8765/`.
+Install `python-pptx` and Pillow first if they are missing.
 
-- Right arrow, space, or Next: following slide
-- Left arrow: previous slide
-- N: speaker notes for the trainer
-- M: contents
-- F: fullscreen
-
-## What is on the slides
-
-1. Market basics, with TradingView captures of EUR/USD, USD/JPY, and XAUUSD
-2. Orders, leverage, and position size
-3. Swings, support, resistance, supply, and demand
-4. BOS, CHoCH, MSS, buy-side and sell-side liquidity, EQH, EQL, and sweeps
-5. Order blocks, fair value gaps, breakers, mitigation, rejection, premium, discount, and OTE
-6. Kill zones, Power of Three, Judas swing, turtle soup, Silver Bullet, SMT, Unicorn, CISD, and daily bias
-7. Classic strategies, and how they overlap the SMC names
-8. One top-down checklist and the homework
-
-Chart captures are from TradingView on 31 December 2026, around 15:05 UTC. Lab slides also embed a live TradingView chart. If the live frame is blank, teach from the captured chart.
-
-The same class is also in PowerPoint: [Forex-Training.pptx](Forex-Training.pptx). Slide 1 has the clickable TradingView and FOMC links. Speaker notes are in the PowerPoint notes pane. Rebuild the file with `python3 forex-slides/build_pptx.py` after installing `python-pptx`.
-
-Speaker notes sit behind N. They tell the trainer what to ask and where the class should stop.
+The older browser pages in this folder are the previous mixed-pair deck. Use the PowerPoint for this class.
 
 ## Disclaimer
 
-These slides are for education. They do not recommend a trade, and they do not claim that SMC, ICT, or a classic pattern will work on the next chart. Definitions of ICT and SMC terms differ between schools. This deck states the definition it uses.
+These slides are for education. They do not recommend a trade, and they do not claim that a pattern will work on the next chart. Definitions of ICT and SMC terms differ between schools. This deck states the definition it uses.
