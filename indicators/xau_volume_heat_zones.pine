@@ -1,0 +1,157 @@
+//@version=6
+// Original volume-at-price map for this project.
+// Recent bar activity is spread across price rows. The busiest row is the point of control.
+// High-activity rows are grouped into zones. BUY and SELL marks use a closed-bar retest plus the trend EMA.
+indicator("XAU Volume Heat Zones", shorttitle = "XAU Heat", overlay = true, max_boxes_count = 80, max_labels_count = 40, max_lines_count = 10)
+
+lookback = input.int(80, "Lookback bars", minval = 20, maxval = 200, group = "Heatmap")
+rows = input.int(14, "Price rows", minval = 8, maxval = 24, group = "Heatmap")
+heatMin = input.float(0.62, "High-heat threshold", minval = 0.35, maxval = 0.95, step = 0.01, group = "Heatmap")
+pocSmooth = input.int(6, "POC smoothing", minval = 1, maxval = 30, group = "Heatmap")
+emaLen = input.int(50, "Trend EMA", minval = 5, group = "Signals")
+cooldown = input.int(8, "Bars between signals", minval = 1, maxval = 40, group = "Signals")
+showHeat = input.bool(true, "Show heatmap", group = "Display")
+showZones = input.bool(true, "Show nearest heat zones", group = "Display")
+showPoc = input.bool(true, "Show POC line", group = "Display")
+showSignals = input.bool(true, "Show BUY / SELL", group = "Display")
+showTable = input.bool(true, "Show status table", group = "Display")
+
+profileHigh = ta.highest(high, lookback)
+profileLow = ta.lowest(low, lookback)
+span = profileHigh - profileLow
+binSize = span > 0 ? span / rows : syminfo.mintick
+
+vols = array.new_float(rows, 0.0)
+ready = bar_index >= lookback and not na(profileHigh) and not na(profileLow)
+
+if ready
+    for i = 0 to lookback - 1
+        barHigh = high[i]
+        barLow = low[i]
+        barVol = nz(volume[i])
+        barAct = barVol > 0 ? barVol : math.max(barHigh - barLow, syminfo.mintick)
+        if span <= 0
+            array.set(vols, 0, array.get(vols, 0) + barAct)
+        else
+            firstBin = int(math.floor((barLow - profileLow) / binSize))
+            lastBin = int(math.floor((barHigh - profileLow) / binSize))
+            firstBin := math.max(0, math.min(rows - 1, firstBin))
+            lastBin := math.max(0, math.min(rows - 1, lastBin))
+            if lastBin < firstBin
+                swapBin = firstBin
+                firstBin := lastBin
+                lastBin := swapBin
+            share = barAct / (lastBin - firstBin + 1)
+            for b = firstBin to lastBin
+                array.set(vols, b, array.get(vols, b) + share)
+
+maxVol = 0.0
+pocBin = 0
+if ready
+    for b = 0 to rows - 1
+        rowVol = array.get(vols, b)
+        if rowVol > maxVol
+            maxVol := rowVol
+            pocBin := b
+
+rawPoc = ready ? (span > 0 ? profileLow + (pocBin + 0.5) * binSize : close) : na
+pocLine = ta.ema(rawPoc, pocSmooth)
+trendEma = ta.ema(close, emaLen)
+
+float supportBottom = na
+float supportTop = na
+float resistBottom = na
+float resistTop = na
+
+if ready and maxVol > 0
+    inHot = false
+    startBin = 0
+    for b = 0 to rows
+        hot = false
+        if b < rows
+            hot := array.get(vols, b) / maxVol >= heatMin
+        if hot and not inHot
+            inHot := true
+            startBin := b
+        if inHot and not hot
+            zBot = profileLow + startBin * binSize
+            zTop = profileLow + b * binSize
+            if zTop <= close and (na(supportTop) or zTop > supportTop)
+                supportTop := zTop
+                supportBottom := zBot
+            if zBot >= close and (na(resistBottom) or zBot < resistBottom)
+                resistBottom := zBot
+                resistTop := zTop
+            inHot := false
+
+var int lastSigBar = na
+var int lastSigDir = 0
+
+touchedSupport = not na(supportTop) and low <= supportTop and high >= supportBottom
+supportReject = touchedSupport and close > supportTop and close >= open and close > trendEma
+touchedResist = not na(resistBottom) and high >= resistBottom and low <= resistTop
+resistReject = touchedResist and close < resistBottom and close <= open and close < trendEma
+cooled = na(lastSigBar) or bar_index - lastSigBar >= cooldown
+
+buySignal = showSignals and ready and barstate.isconfirmed and cooled and supportReject and lastSigDir != 1
+sellSignal = showSignals and ready and barstate.isconfirmed and cooled and resistReject and not buySignal and lastSigDir != -1
+
+if buySignal
+    lastSigBar := bar_index
+    lastSigDir := 1
+    label.new(bar_index, low, "Support retest", style = label.style_label_up, color = color.new(color.teal, 15), textcolor = color.white, size = size.small)
+if sellSignal
+    lastSigBar := bar_index
+    lastSigDir := -1
+    label.new(bar_index, high, "Resistance retest", style = label.style_label_down, color = color.new(color.red, 15), textcolor = color.white, size = size.small)
+
+plotshape(buySignal, title = "BUY", style = shape.triangleup, location = location.belowbar, color = color.teal, size = size.small, text = "BUY")
+plotshape(sellSignal, title = "SELL", style = shape.triangledown, location = location.abovebar, color = color.red, size = size.small, text = "SELL")
+plot(showPoc ? pocLine : na, title = "POC", color = color.new(color.yellow, 0), linewidth = 2)
+plot(trendEma, title = "Trend EMA", color = color.new(color.blue, 35), linewidth = 1)
+
+var box[] heatBoxes = array.new_box()
+var box[] zoneBoxes = array.new_box()
+var label[] zoneLabels = array.new_label()
+
+if barstate.islast
+    while array.size(heatBoxes) > 0
+        box.delete(array.pop(heatBoxes))
+    while array.size(zoneBoxes) > 0
+        box.delete(array.pop(zoneBoxes))
+    while array.size(zoneLabels) > 0
+        label.delete(array.pop(zoneLabels))
+
+    leftBar = math.max(0, bar_index - lookback + 1)
+    if showHeat and ready and maxVol > 0
+        for b = 0 to rows - 1
+            heat = array.get(vols, b) / maxVol
+            if heat >= 0.12
+                rowTop = profileLow + (b + 1) * binSize
+                rowBot = profileLow + b * binSize
+                heatColor = color.from_gradient(heat, 0.12, 1.0, color.new(#3d4f6f, 84), color.new(#ff7a2f, 52))
+                array.push(heatBoxes, box.new(leftBar, rowTop, bar_index + 2, rowBot, border_color = color.new(heatColor, 100), bgcolor = heatColor))
+
+    if showZones and ready
+        if not na(supportTop)
+            array.push(zoneBoxes, box.new(leftBar, supportTop, bar_index + 8, supportBottom, border_color = color.new(color.teal, 25), bgcolor = color.new(color.teal, 82)))
+            array.push(zoneLabels, label.new(bar_index + 8, (supportTop + supportBottom) / 2, "Support heat", style = label.style_label_left, color = color.new(color.teal, 20), textcolor = color.white, size = size.small))
+        if not na(resistBottom)
+            array.push(zoneBoxes, box.new(leftBar, resistTop, bar_index + 8, resistBottom, border_color = color.new(color.red, 25), bgcolor = color.new(color.red, 82)))
+            array.push(zoneLabels, label.new(bar_index + 8, (resistTop + resistBottom) / 2, "Resistance heat", style = label.style_label_left, color = color.new(color.red, 20), textcolor = color.white, size = size.small))
+
+var table info = table.new(position.top_right, 2, 5, bgcolor = color.new(#10151c, 12), border_width = 1)
+if showTable and barstate.islast
+    table.cell(info, 0, 0, "XAU Heat", text_color = color.white, text_size = size.small)
+    table.cell(info, 1, 0, "closed bars", text_color = color.silver, text_size = size.small)
+    table.cell(info, 0, 1, "POC", text_color = color.silver, text_size = size.small)
+    table.cell(info, 1, 1, na(pocLine) ? "—" : str.tostring(pocLine, format.mintick), text_color = color.yellow, text_size = size.small)
+    table.cell(info, 0, 2, "Trend", text_color = color.silver, text_size = size.small)
+    table.cell(info, 1, 2, close > trendEma ? "Above EMA" : "Below EMA", text_color = close > trendEma ? color.teal : color.red, text_size = size.small)
+    table.cell(info, 0, 3, "Support", text_color = color.silver, text_size = size.small)
+    table.cell(info, 1, 3, na(supportTop) ? "—" : str.tostring(supportBottom, format.mintick) + " – " + str.tostring(supportTop, format.mintick), text_color = color.teal, text_size = size.small)
+    table.cell(info, 0, 4, "Resistance", text_color = color.silver, text_size = size.small)
+    table.cell(info, 1, 4, na(resistBottom) ? "—" : str.tostring(resistBottom, format.mintick) + " – " + str.tostring(resistTop, format.mintick), text_color = color.red, text_size = size.small)
+
+alertcondition(buySignal, title = "BUY heat retest", message = "XAU Heat: BUY on a confirmed support retest")
+alertcondition(sellSignal, title = "SELL heat retest", message = "XAU Heat: SELL on a confirmed resistance retest")
