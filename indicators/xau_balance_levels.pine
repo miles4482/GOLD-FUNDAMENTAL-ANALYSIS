@@ -1,0 +1,217 @@
+//@version=6
+indicator("XAU Balance Levels", shorttitle = "XAU Levels", overlay = true, max_lines_count = 80, max_labels_count = 80)
+
+// Original level map for gold and other liquid symbols.
+// It combines three public methods: previous higher-timeframe balance levels,
+// confirmed swing retracements, and round-number prices.
+// This script is independent work. It is not a copy of any published indicator.
+
+// -----------------------------------------------------------------------------
+// Inputs
+// -----------------------------------------------------------------------------
+
+groupMap = "Balance map"
+showMap = input.bool(true, "Show balance map", group = groupMap)
+balanceTfChoice = input.string("Auto", "Balance timeframe", options = ["Auto", "Day", "Week", "Month"], group = groupMap, tooltip = "Auto uses Day on charts up to 15 minutes, Week on higher intraday charts, Month on daily charts, and 3 Month on weekly or monthly charts.")
+showHalf = input.bool(true, "Show 0.500 band", group = groupMap)
+showWide = input.bool(false, "Show 0.236 and 0.786 bands", group = groupMap)
+showFull = input.bool(true, "Show 1.000 band", group = groupMap)
+
+groupSwing = "Swing retracement"
+showSwing = input.bool(true, "Show swing retracement", group = groupSwing)
+swingLen = input.int(8, "Swing confirmation bars", minval = 2, maxval = 30, group = groupSwing, tooltip = "A swing is confirmed only after this many bars on both sides. Larger values keep bigger swings.")
+showSwingHalf = input.bool(true, "Show 0.500 retracement", group = groupSwing)
+showExtension = input.bool(true, "Show 1.272 and 1.618 extensions", group = groupSwing)
+
+groupRound = "Round numbers"
+showRound = input.bool(true, "Show round numbers", group = groupRound)
+roundStep = input.float(50.0, "Round step", options = [25.0, 50.0, 100.0], group = groupRound, tooltip = "Distance between round prices. 50 draws 3500, 3550, 3600 on gold.")
+roundEachSide = input.int(3, "Round levels each side", minval = 1, maxval = 6, group = groupRound)
+
+groupView = "Display"
+showLabels = input.bool(true, "Show price labels", group = groupView)
+showTable = input.bool(true, "Show level table", group = groupView)
+
+colorBalance = input.color(#E0B84C, "Balance", group = groupView)
+colorUpper = input.color(#C45C4A, "Upper", group = groupView)
+colorLower = input.color(#2F8F84, "Lower", group = groupView)
+colorSwing = input.color(#D08A2A, "Retracement", group = groupView)
+colorExtend = input.color(#6C7AE0, "Extension", group = groupView)
+colorRound = input.color(#8B9098, "Round", group = groupView)
+
+// -----------------------------------------------------------------------------
+// Balance timeframe
+// -----------------------------------------------------------------------------
+
+autoBalanceTf() =>
+    if timeframe.isintraday
+        timeframe.in_seconds() <= 15 * 60 ? "D" : "W"
+    else if timeframe.isdaily
+        "M"
+    else if timeframe.isweekly
+        "3M"
+    else
+        "12M"
+
+balanceTf = balanceTfChoice == "Day" ? "D" : balanceTfChoice == "Week" ? "W" : balanceTfChoice == "Month" ? "M" : autoBalanceTf()
+
+if timeframe.in_seconds() >= timeframe.in_seconds(balanceTf)
+    runtime.error("Balance timeframe must be higher than the chart timeframe.")
+
+// Previous completed higher-timeframe bar. The [1] offset plus lookahead_on
+// keeps historical and realtime values aligned, so the balance map does not repaint.
+[prevHigh, prevLow, prevClose] = request.security(syminfo.tickerid, balanceTf, [high[1], low[1], close[1]], lookahead = barmerge.lookahead_on)
+
+balance = (prevHigh + prevLow + prevClose) / 3.0
+span = prevHigh - prevLow
+
+upperBand(ratio) =>
+    balance + span * ratio
+
+lowerBand(ratio) =>
+    balance - span * ratio
+
+// -----------------------------------------------------------------------------
+// Confirmed swings
+// -----------------------------------------------------------------------------
+
+swingHigh = ta.pivothigh(high, swingLen, swingLen)
+swingLow = ta.pivotlow(low, swingLen, swingLen)
+
+var float lastSwingHigh = na
+var int lastSwingHighBar = na
+var float lastSwingLow = na
+var int lastSwingLowBar = na
+
+if not na(swingHigh)
+    lastSwingHigh := swingHigh
+    lastSwingHighBar := bar_index - swingLen
+
+if not na(swingLow)
+    lastSwingLow := swingLow
+    lastSwingLowBar := bar_index - swingLen
+
+haveSwing = not na(lastSwingHigh) and not na(lastSwingLow) and not na(lastSwingHighBar) and not na(lastSwingLowBar)
+swingUp = haveSwing and lastSwingHighBar > lastSwingLowBar
+swingDown = haveSwing and lastSwingLowBar > lastSwingHighBar
+swingRange = haveSwing ? lastSwingHigh - lastSwingLow : na
+
+retracePrice(ratio) =>
+    swingUp ? lastSwingHigh - swingRange * ratio : lastSwingLow + swingRange * ratio
+
+extensionPrice(ratio) =>
+    swingUp ? lastSwingLow + swingRange * ratio : lastSwingHigh - swingRange * ratio
+
+// -----------------------------------------------------------------------------
+// Historical balance plots
+// -----------------------------------------------------------------------------
+
+plot(showMap ? balance : na, "Balance", colorBalance, 2, plot.style_stepline)
+plot(showMap ? upperBand(0.382) : na, "Upper 0.382", colorUpper, 1, plot.style_stepline)
+plot(showMap ? lowerBand(0.382) : na, "Lower 0.382", colorLower, 1, plot.style_stepline)
+plot(showMap ? upperBand(0.618) : na, "Upper 0.618", colorUpper, 1, plot.style_stepline)
+plot(showMap ? lowerBand(0.618) : na, "Lower 0.618", colorLower, 1, plot.style_stepline)
+plot(showMap and showHalf ? upperBand(0.500) : na, "Upper 0.500", color.new(colorUpper, 25), 1, plot.style_stepline)
+plot(showMap and showHalf ? lowerBand(0.500) : na, "Lower 0.500", color.new(colorLower, 25), 1, plot.style_stepline)
+plot(showMap and showWide ? upperBand(0.236) : na, "Upper 0.236", color.new(colorUpper, 40), 1, plot.style_stepline)
+plot(showMap and showWide ? lowerBand(0.236) : na, "Lower 0.236", color.new(colorLower, 40), 1, plot.style_stepline)
+plot(showMap and showWide ? upperBand(0.786) : na, "Upper 0.786", color.new(colorUpper, 40), 1, plot.style_stepline)
+plot(showMap and showWide ? lowerBand(0.786) : na, "Lower 0.786", color.new(colorLower, 40), 1, plot.style_stepline)
+plot(showMap and showFull ? upperBand(1.000) : na, "Upper 1.000", colorUpper, 2, plot.style_stepline)
+plot(showMap and showFull ? lowerBand(1.000) : na, "Lower 1.000", colorLower, 2, plot.style_stepline)
+
+// -----------------------------------------------------------------------------
+// Current swing, extension, and round drawings
+// -----------------------------------------------------------------------------
+
+var line[] drawnLines = array.new_line()
+var label[] drawnLabels = array.new_label()
+
+clearDrawings() =>
+    while array.size(drawnLines) > 0
+        line.delete(array.pop(drawnLines))
+    while array.size(drawnLabels) > 0
+        label.delete(array.pop(drawnLabels))
+
+addLabel(price, title, levelColor) =>
+    if showLabels and not na(price)
+        array.push(drawnLabels, label.new(bar_index + 2, price, title + "  " + str.tostring(price, format.mintick), style = label.style_label_left, color = color.new(levelColor, 100), textcolor = levelColor, size = size.small))
+
+addLevel(price, title, levelColor, style) =>
+    if not na(price)
+        array.push(drawnLines, line.new(bar_index - 40, price, bar_index, price, extend = extend.right, color = levelColor, style = style, width = 1))
+        addLabel(price, title, levelColor)
+
+if barstate.islast
+    clearDrawings()
+
+    if showMap
+        addLabel(balance, "Balance", colorBalance)
+        addLabel(upperBand(0.382), "Upper 0.382", colorUpper)
+        addLabel(lowerBand(0.382), "Lower 0.382", colorLower)
+        addLabel(upperBand(0.618), "Upper 0.618", colorUpper)
+        addLabel(lowerBand(0.618), "Lower 0.618", colorLower)
+        if showHalf
+            addLabel(upperBand(0.500), "Upper 0.500", colorUpper)
+            addLabel(lowerBand(0.500), "Lower 0.500", colorLower)
+        if showWide
+            addLabel(upperBand(0.236), "Upper 0.236", colorUpper)
+            addLabel(lowerBand(0.236), "Lower 0.236", colorLower)
+            addLabel(upperBand(0.786), "Upper 0.786", colorUpper)
+            addLabel(lowerBand(0.786), "Lower 0.786", colorLower)
+        if showFull
+            addLabel(upperBand(1.000), "Upper 1.000", colorUpper)
+            addLabel(lowerBand(1.000), "Lower 1.000", colorLower)
+
+    if showSwing and (swingUp or swingDown) and swingRange > 0
+        addLevel(retracePrice(0.382), "Retrace 0.382", colorSwing, line.style_dashed)
+        addLevel(retracePrice(0.618), "Retrace 0.618", colorSwing, line.style_dashed)
+        if showSwingHalf
+            addLevel(retracePrice(0.500), "Retrace 0.500", colorSwing, line.style_dotted)
+        if showExtension
+            addLevel(extensionPrice(1.272), "Extend 1.272", colorExtend, line.style_dashed)
+            addLevel(extensionPrice(1.618), "Extend 1.618", colorExtend, line.style_dashed)
+
+    if showRound and roundStep > 0
+        anchor = math.round(close / roundStep) * roundStep
+        for i = -roundEachSide to roundEachSide
+            roundPrice = anchor + i * roundStep
+            if roundPrice > 0
+                addLevel(roundPrice, "Round", colorRound, line.style_dotted)
+
+// -----------------------------------------------------------------------------
+// Level table
+// -----------------------------------------------------------------------------
+
+var table levelTable = table.new(position.top_right, 2, 8, bgcolor = color.new(#111418, 15), border_width = 1)
+
+if showTable and barstate.islast
+    table.cell(levelTable, 0, 0, "XAU Levels", text_color = color.white, text_size = size.small)
+    table.cell(levelTable, 1, 0, balanceTf, text_color = color.white, text_size = size.small)
+    table.cell(levelTable, 0, 1, "Balance", text_color = colorBalance, text_size = size.small)
+    table.cell(levelTable, 1, 1, str.tostring(balance, format.mintick), text_color = color.white, text_size = size.small)
+    table.cell(levelTable, 0, 2, "Upper 0.382", text_color = colorUpper, text_size = size.small)
+    table.cell(levelTable, 1, 2, str.tostring(upperBand(0.382), format.mintick), text_color = color.white, text_size = size.small)
+    table.cell(levelTable, 0, 3, "Lower 0.382", text_color = colorLower, text_size = size.small)
+    table.cell(levelTable, 1, 3, str.tostring(lowerBand(0.382), format.mintick), text_color = color.white, text_size = size.small)
+    table.cell(levelTable, 0, 4, "Swing", text_color = colorSwing, text_size = size.small)
+    table.cell(levelTable, 1, 4, swingUp ? "Up" : swingDown ? "Down" : "Waiting", text_color = color.white, text_size = size.small)
+    table.cell(levelTable, 0, 5, "Retrace 0.618", text_color = colorSwing, text_size = size.small)
+    table.cell(levelTable, 1, 5, haveSwing ? str.tostring(retracePrice(0.618), format.mintick) : "—", text_color = color.white, text_size = size.small)
+    nearestRound = math.round(close / roundStep) * roundStep
+    table.cell(levelTable, 0, 6, "Nearest round", text_color = colorRound, text_size = size.small)
+    table.cell(levelTable, 1, 6, str.tostring(nearestRound, format.mintick), text_color = color.white, text_size = size.small)
+    table.cell(levelTable, 0, 7, "Close", text_color = color.silver, text_size = size.small)
+    table.cell(levelTable, 1, 7, str.tostring(close, format.mintick), text_color = color.white, text_size = size.small)
+else if barstate.islast
+    table.clear(levelTable, 0, 0, 1, 7)
+
+// -----------------------------------------------------------------------------
+// Alerts
+// -----------------------------------------------------------------------------
+
+alertcondition(ta.cross(close, balance), "Balance cross", "XAU Balance Levels: price crossed the balance line")
+alertcondition(showSwing and (swingUp or swingDown) and ta.cross(close, retracePrice(0.618)), "Retrace 0.618 cross", "XAU Balance Levels: price crossed the 0.618 retracement")
+prevRoundAnchor = math.round(close[1] / roundStep) * roundStep
+crossedRound = ta.cross(close, prevRoundAnchor) or ta.cross(close, prevRoundAnchor + roundStep) or ta.cross(close, prevRoundAnchor - roundStep)
+alertcondition(showRound and crossedRound, "Round cross", "XAU Balance Levels: price crossed a round level")
