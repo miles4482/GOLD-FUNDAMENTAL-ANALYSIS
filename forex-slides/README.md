@@ -31,6 +31,8 @@ Then open `http://127.0.0.1:8765/`.
 
 Chart captures are from TradingView on 31 December 2026, around 15:05 UTC. Lab slides also embed a live TradingView chart. If the live frame is blank, teach from the captured chart.
 
+The same class is also in PowerPoint: [Forex-Training.pptx](Forex-Training.pptx). Slide 1 has the clickable TradingView and FOMC links. Speaker notes are in the PowerPoint notes pane. Rebuild the file with `python3 forex-slides/build_pptx.py` after installing `python-pptx`.
+
 Speaker notes sit behind N. They tell the trainer what to ask and where the class should stop.
 
 ## Disclaimer

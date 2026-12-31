@@ -366,7 +366,7 @@ const SLIDES = [
       <circle cx="400" cy="130" r="5" fill="#1c2430"/><circle cx="610" cy="110" r="5" fill="#1c2430"/>
       <text x="330" y="78" font-size="16">BOS</text>
       <text x="530" y="40" font-size="16">higher high</text>
-      <text x="700" y="70" font-size="16">CHoCH close below the higher low</text>
+      <text x="640" y="70" font-size="16">CHoCH</text>
       <text x="40" y="260" font-size="15" fill="#5c6758">Schematic, not a live chart. Higher highs and higher lows, then a close through the last higher low.</text>
     </svg>
     <p>Class rule: label the swing first, then the close, then the name. The name comes last.</p>`,
@@ -409,7 +409,7 @@ const SLIDES = [
       <line x1="140" y1="168" x2="580" y2="168" stroke="#8d2f2f" stroke-width="2" stroke-dasharray="6 6"/>
       <text x="150" y="190" font-size="16" fill="#8d2f2f">EQL, sell-side liquidity below</text>
       <text x="620" y="220" font-size="16">sweep</text>
-      <text x="730" y="50" font-size="16">close back above, then higher</text>
+      <text x="680" y="42" font-size="16">close back above</text>
       <text x="40" y="260" font-size="15" fill="#5c6758">Schematic. The equal lows are the pool. The sweep is the trade through and the failure to stay below.</text>
     </svg>`,
     notes: "After the diagram, open the live EUR/USD 4-hour chart and ask students to find any two lows at nearly the same price. If none are clean, say so. Do not force the pattern."
