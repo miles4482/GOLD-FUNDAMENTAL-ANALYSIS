@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forex training slides</title>
+  <link rel="stylesheet" href="deck.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div>
+        <strong>Forex training</strong>
+        <span id="session-label">Beginner to advanced</span>
+      </div>
+      <span>Arrow keys move · N speaker notes · M contents · F fullscreen</span>
+    </header>
+    <main>
+      <article class="slide" id="slide"></article>
+    </main>
+  </div>
+  <aside id="notes"></aside>
+  <nav id="menu"></nav>
+  <footer class="bar">
+    <button id="prev" type="button">Previous</button>
+    <div class="progress" id="progress"></div>
+    <div>
+      <button id="notes-btn" type="button">Notes</button>
+      <button id="menu-btn" type="button">Contents</button>
+      <button id="next" class="primary" type="button">Next</button>
+    </div>
+  </footer>
+  <script src="slides.js"></script>
+  <script src="deck.js"></script>
+</body>
+</html>
